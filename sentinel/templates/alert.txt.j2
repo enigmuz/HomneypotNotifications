@@ -1,0 +1,48 @@
+HONEYPOT ALERT - {{ sensor }}  [{{ level }} ACTIVITY]
+==========================================================
+
+Source IP : {{ ip }}
+Location  : {{ [intel.city, intel.region, intel.country]|select|join(', ') or 'unknown' }}
+ISP / Org : {{ intel.isp or intel.org or 'unknown' }}
+ASN       : {{ intel.asn or '-' }} {{ intel.as_name or '' }}
+rDNS      : {{ intel.rdns or '-' }}
+{% if intel.abuse %}AbuseIPDB : {{ intel.abuse.score }}% confidence, {{ intel.abuse.reports }} reports
+{% endif %}
+Protocols : {{ protocols|join(', ') }}
+Events    : {{ event_count }} in this alert window, {{ total_events }} total from this IP
+First seen: {{ first_seen|localtime }}
+Prev alert: {{ (previous_alert|localtime ~ ' (' ~ previous_alert|ago ~ ')') if previous_alert else 'first alert for this IP' }}
+Suppressed: {{ suppressed }} events since previous email
+{% if creds %}
+
+CREDENTIALS TRIED
+-----------------
+{% for c in creds %}
+  {{ c.user or '-' }} : {{ c.password or '-' }}   ({{ c.protocol }})
+{% endfor %}
+{% endif %}
+{% if commands %}
+
+COMMANDS
+--------
+{% for c in commands %}
+  $ {{ c.command }}
+{% endfor %}
+{% endif %}
+{% if http_reqs %}
+
+HTTP REQUESTS
+-------------
+{% for r in http_reqs %}
+  {{ r.http_method }} {{ r.request_uri }}
+{% endfor %}
+{% endif %}
+
+INVESTIGATE
+-----------
+{% for name, url in links %}
+  {{ name }}: {{ url }}
+{% endfor %}
+
+--
+Beelzebub Sentinel on {{ sensor }} | next email for this IP no sooner than {{ cooldown_minutes }} min.

@@ -1,0 +1,51 @@
+name: beelzebub-sentinel
+
+services:
+  # Read-only, filtered view of the Docker API. Sentinel can list containers and
+  # read their logs, but cannot start/stop/exec anything - important on a box that
+  # is deliberately exposed to attackers.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1      # GET /containers/* (list + logs)
+      POST: 0            # no write operations at all
+      LOG_LEVEL: warning
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [sockproxy]
+
+  sentinel:
+    build: .
+    image: beelzebub-sentinel:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
+      DB_PATH: /data/sentinel.db
+      DASHBOARD_PORT: 8088
+    depends_on: [socket-proxy]
+    volumes:
+      - sentinel-data:/data
+      # LOG_SOURCE=file only: mount the directory Beelzebub writes its log file to
+      # - /opt/beelzebub/logs:/logs:ro
+    ports:
+      # Dashboard is bound to localhost only. Reach it with an SSH tunnel:
+      #   ssh -L 8088:127.0.0.1:8088 user@honeypot
+      - "127.0.0.1:${DASHBOARD_HOST_PORT:-8088}:8088"
+    networks: [sockproxy, egress]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  sockproxy:
+    internal: true     # socket proxy is not reachable from anywhere else
+  egress: {}           # outbound for Resend + IP enrichment
+
+volumes:
+  sentinel-data:
