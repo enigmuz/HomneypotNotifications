@@ -1,12 +1,12 @@
-HONEYPOT DIGEST - {{ sensor }}
-{{ items|length }} new attacker IP(s) (hourly email limit reached)
+BEELZEBUB SENTINEL | ALERT DIGEST | {{ sensor }}
+{{ items|length }} new attacker IP(s), grouped because the hourly email limit was reached
 ==========================================================
 {% for it in items %}
-{{ it.ip }}  {{ [it.intel.city, it.intel.country]|select|join(', ') or '-' }}  {{ it.protocols|join('/') }}  events={{ it.event_count }}  level={{ it.level }}
+{{ it.ip }}  {{ it.where }}  {{ it.protocols|join('/') }}  events={{ it.event_count }}  severity={{ it.level }}
 {% for c in it.commands[:3] %}
     $ {{ c.command }}
 {% endfor %}
 {% endfor %}
 
 --
-Beelzebub Sentinel | {{ generated_at|localtime }}
+Beelzebub Sentinel | generated {{ generated_at|localtime }}

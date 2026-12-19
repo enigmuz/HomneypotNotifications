@@ -1,147 +1,223 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beelzebub Sentinel · Live</title>
+<title>Beelzebub Sentinel | Live Monitor</title>
 <style>
-  :root{--bg:#0a0e1a;--panel:#111827;--panel2:#0f1524;--line:#1f2937;--txt:#e5e7eb;--mut:#8b95a7;--acc:#818cf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+  :root{
+    --red:#d71920;--red-d:#a3111a;--red-t:#fdecec;--black:#0b0b0b;
+    --bg:#f3f3f3;--panel:#ffffff;--panel2:#fafafa;--line:#e6e6e6;--line2:#f0f0f0;
+    --ink:#141414;--ink2:#333333;--mut:#6b6b6b;--mut2:#9b9b9b;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  [data-theme="dark"]{
+    --red:#ef3b43;--red-d:#ff6b71;--red-t:rgba(239,59,67,.12);
+    --bg:#0b0b0b;--panel:#131313;--panel2:#181818;--line:#262626;--line2:#1e1e1e;
+    --ink:#f2f2f2;--ink2:#d4d4d4;--mut:#8f8f8f;--mut2:#666666;
+  }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#111827,#1e1b4b);position:sticky;top:0;z-index:5}
-  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
-  header .sub{color:var(--mut);font-size:12.5px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
-  .dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.18);animation:pulse 2s infinite}
-  @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(34,197,94,.05)}}
-  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#312e81;color:#e0e7ff}
-  .badge.warn{background:#78350f;color:#fde68a}
-  .spacer{flex:1}
-  main{padding:18px 22px;display:grid;gap:18px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-  .card .v{font-size:26px;font-weight:700}
-  .card .l{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
-  .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
-  @media(max-width:1100px){.grid2{grid-template-columns:1fr}}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
-  .panel h2{font-size:13px;margin:0;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.8px;color:#c7d2fe}
-  .panel h2 .spacer{flex:1}
-  .scroll{overflow:auto;max-height:66vh}
-  table{width:100%;border-collapse:collapse}
-  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{position:sticky;top:0;background:var(--panel2);color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;z-index:1}
-  td.mono,.mono{font-family:var(--mono);font-size:12.5px}
-  td.wrap{word-break:break-all}
-  tr.new{animation:flash 1.6s ease-out}
-  @keyframes flash{from{background:rgba(129,140,248,.28)}to{background:transparent}}
-  .proto{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#1e293b;color:#cbd5e1}
-  .proto.SSH{background:#1e3a8a;color:#bfdbfe}.proto.HTTP{background:#064e3b;color:#a7f3d0}.proto.TCP{background:#4c1d95;color:#ddd6fe}.proto.MCP{background:#713f12;color:#fde68a}
-  .dec{font-size:11px;color:var(--mut)}
-  .dec.scheduled{color:var(--acc)}
-  .ip{color:#a5b4fc;cursor:pointer;white-space:nowrap}
-  .ip:hover{text-decoration:underline}
-  .pw{color:#fca5a5}
-  .cmd{color:#86efac}
-  input,button{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px}
-  button{cursor:pointer}button:hover{border-color:var(--acc)}
-  .chips{display:flex;gap:8px;flex-wrap:wrap}
-  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px}
-  .cool{font-family:var(--mono);font-size:12px;color:var(--warn)}
-  .cool.ready{color:var(--ok)}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono);font-size:12.5px}
   .muted{color:var(--mut)}
-  #toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:10}
-  .toast{background:#1e1b4b;border:1px solid #4338ca;border-radius:10px;padding:10px 14px;font-size:13px;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:in .25s ease-out}
-  .toast.err{background:#450a0a;border-color:#b91c1c}
-  @keyframes in{from{transform:translateY(10px);opacity:0}}
-  .empty{padding:30px;text-align:center;color:var(--mut)}
+  /* top bar */
+  .bar{height:4px;background:var(--red)}
+  header{background:var(--black);color:#fff;display:flex;align-items:center;gap:18px;padding:0 24px;height:56px;position:sticky;top:0;z-index:10;border-bottom:1px solid #1d1d1d}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:2.6px;font-size:12px;text-transform:uppercase;white-space:nowrap}
+  .brand i{width:10px;height:10px;background:var(--red);display:inline-block}
+  .sep{width:1px;height:22px;background:#2a2a2a}
+  .hmeta{color:#a3a3a3;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#a3a3a3}
+  .status b{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block}
+  .status.on{color:#fff}.status.on b{background:var(--red);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(215,25,32,.6)}70%{box-shadow:0 0 0 7px rgba(215,25,32,0)}100%{box-shadow:0 0 0 0 rgba(215,25,32,0)}}
+  .tag{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:3px 8px;border:1px solid var(--red);color:#ff6b71}
+  .grow{flex:1}
+  .clock{font-family:var(--mono);font-size:12px;color:#d4d4d4}
+  .btn{background:transparent;border:1px solid #3a3a3a;color:#e5e5e5;font:600 11px var(--sans);letter-spacing:1.2px;text-transform:uppercase;padding:6px 10px;cursor:pointer}
+  .btn:hover{border-color:var(--red);color:#fff}
+  /* layout */
+  main{padding:20px 24px 32px;display:grid;gap:16px;max-width:1680px;margin:0 auto}
+  .sub{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:12px}
+  .sub span b{color:var(--ink2);font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+  @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:var(--panel);padding:14px 18px 16px}
+  .kpi .l{font-size:10.5px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--mut)}
+  .kpi .v{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .kpi.hot .v{color:var(--red)}
+  .kpi.accent{box-shadow:inset 3px 0 0 var(--red)}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+  @media(max-width:1200px){.grid,.row2{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+  .ph{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .ph h2{margin:0;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;border-left:3px solid var(--red);padding-left:9px;line-height:14px}
+  .ph .count{color:var(--mut);font-size:12px}
+  .scroll{overflow:auto;max-height:64vh}
+  table{width:100%;border-collapse:collapse}
+  th{position:sticky;top:0;z-index:1;background:var(--panel2);text-align:left;font-size:10.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tbody tr:hover td{background:var(--panel2)}
+  tr.new td{animation:flash 1.8s ease-out}
+  @keyframes flash{from{background:var(--red-t)}to{background:transparent}}
+  .wrap{word-break:break-all}
+  .nowrap{white-space:nowrap}
+  .cc{display:inline-block;min-width:30px;text-align:center;font:700 10px var(--mono);letter-spacing:.5px;color:var(--mut);border:1px solid var(--line);padding:1px 4px;margin-right:8px;vertical-align:1px}
+  .ip{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .ip:hover{color:var(--red)}
+  .port{color:var(--mut2);font-family:var(--mono);font-size:12px}
+  .proto{display:inline-block;font:700 10.5px var(--sans);letter-spacing:1px;padding:2px 7px;background:var(--ink);color:var(--panel)}
+  .act{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+  .act .p{color:var(--red);font-weight:700}
+  .act .pw{color:var(--red-d)}
+  .act .m{font-weight:700}
+  .ua{font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:2px}
+  .badge{display:inline-block;font:700 10px var(--sans);letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+  .badge.scheduled{background:var(--red);border-color:var(--red);color:#fff}
+  .badge.pending{border-color:var(--red);color:var(--red)}
+  .badge.cooldown{color:var(--ink2);border-color:var(--mut2)}
+  .badge.ignored{color:var(--mut2)}
+  .cool{min-width:118px;white-space:nowrap}
+  .cool .t{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+  .cool .track{height:3px;background:var(--line);margin-top:5px}
+  .cool .fill{height:3px;background:var(--red)}
+  .ready{font:700 10.5px var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+  .small{font-size:11.5px;color:var(--mut)}
+  /* bars */
+  .bars{padding:12px 16px 16px;display:grid;gap:10px}
+  .brow{display:grid;grid-template-columns:110px 1fr 56px;gap:12px;align-items:center;font-size:12.5px}
+  .brow .k{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brow .n{text-align:right;font-family:var(--mono);color:var(--ink2)}
+  .track2{height:8px;background:var(--line2)}
+  .fill2{height:8px;background:var(--ink)}
+  .brow:first-child .fill2{background:var(--red)}
+  .empty{padding:28px 16px;text-align:center;color:var(--mut);font-size:12.5px}
+  /* controls */
+  .ph input{margin-left:auto;background:var(--panel);border:1px solid var(--line);color:var(--ink);font:12.5px var(--mono);padding:6px 10px;width:220px;outline:none}
+  .ph input:focus{border-color:var(--ink)}
+  .ph .ctl{background:var(--panel);border:1px solid var(--line);color:var(--ink);font:700 10.5px var(--sans);letter-spacing:1.2px;text-transform:uppercase;padding:7px 11px;cursor:pointer}
+  .ph .ctl:hover{border-color:var(--ink)}
+  .ph .ctl.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+  /* toasts */
+  #toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:20}
+  .toast{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--red);padding:10px 14px;font-size:12.5px;max-width:420px;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:tin .2s ease-out}
+  .toast .h{font:700 10.5px var(--sans);letter-spacing:1.2px;text-transform:uppercase;color:var(--red);margin-bottom:2px}
+  .toast.err{border-left-color:var(--black)}.toast.err .h{color:var(--ink)}
+  @keyframes tin{from{transform:translateY(8px);opacity:0}}
+  footer{color:var(--mut2);font-size:11.5px;text-align:center;padding:0 0 24px}
 </style>
 </head>
 <body>
+<div class="bar"></div>
 <header>
-  <span class="dot" id="dot" title="log source"></span>
-  <div>
-    <h1>🍯 Beelzebub Sentinel</h1>
-    <div class="sub" id="sub">connecting…</div>
-  </div>
-  <span class="badge warn" id="dry" style="display:none">DRY RUN</span>
-  <div class="spacer"></div>
-  <span class="sub" id="clock"></span>
+  <div class="brand"><i></i>Beelzebub Sentinel</div>
+  <div class="sep"></div>
+  <span class="status" id="status"><b></b><span id="statusText">Connecting</span></span>
+  <span class="hmeta" id="sensor"></span>
+  <span class="tag" id="dry" style="display:none">Dry run</span>
+  <div class="grow"></div>
+  <span class="clock" id="clock"></span>
+  <button class="btn" id="theme" type="button">Dark mode</button>
 </header>
 
 <main>
-  <section class="cards">
-    <div class="card"><div class="v" id="s_events">–</div><div class="l">Events today</div></div>
-    <div class="card"><div class="v" id="s_ips">–</div><div class="l">Unique IPs today</div></div>
-    <div class="card"><div class="v" id="s_emails">–</div><div class="l">Emails today</div></div>
-    <div class="card"><div class="v" id="s_pending">–</div><div class="l">Alerts pending</div></div>
-    <div class="card"><div class="v" id="s_total_ips">–</div><div class="l">IPs all-time</div></div>
-    <div class="card"><div class="v" id="s_total">–</div><div class="l">Events all-time</div></div>
+  <div class="sub" id="subline"><span>Loading status</span></div>
+
+  <section class="kpis">
+    <div class="kpi accent"><div class="l">Events today</div><div class="v" id="k_events">0</div></div>
+    <div class="kpi"><div class="l">Unique IPs today</div><div class="v" id="k_ips">0</div></div>
+    <div class="kpi"><div class="l">Emails sent today</div><div class="v" id="k_emails">0</div></div>
+    <div class="kpi" id="k_pending_box"><div class="l">Alerts pending</div><div class="v" id="k_pending">0</div></div>
+    <div class="kpi"><div class="l">IPs all-time</div><div class="v" id="k_tips">0</div></div>
+    <div class="kpi"><div class="l">Events all-time</div><div class="v" id="k_tev">0</div></div>
   </section>
 
-  <section class="chips" id="protos"></section>
-
-  <section class="grid2">
+  <section class="row2">
     <div class="panel">
-      <h2>Live feed <span class="spacer"></span>
-        <input id="filter" placeholder="filter ip / text…" size="18">
-        <button id="pause">Pause</button>
-      </h2>
+      <div class="ph"><h2>Protocol mix today</h2></div>
+      <div class="bars" id="protos"><div class="empty">No events today</div></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Top source countries</h2><span class="count">recent attackers</span></div>
+      <div class="bars" id="countries"><div class="empty">No attackers yet</div></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="ph">
+        <h2>Live event feed</h2><span class="count" id="feedCount"></span>
+        <input id="filter" placeholder="Filter by IP or text" autocomplete="off">
+        <button class="ctl" id="pause" type="button">Pause</button>
+      </div>
       <div class="scroll">
         <table>
-          <thead><tr><th>Time</th><th>Source IP</th><th>Proto</th><th>Status</th><th>Activity</th><th>Alert</th></tr></thead>
+          <thead><tr><th>Time</th><th>Source</th><th>Proto</th><th>Status</th><th>Activity</th><th>Action</th></tr></thead>
           <tbody id="feed"></tbody>
         </table>
-        <div class="empty" id="feedEmpty">Waiting for attacker traffic…</div>
+        <div class="empty" id="feedEmpty">Waiting for attacker traffic</div>
       </div>
     </div>
 
     <div class="panel">
-      <h2>Attackers <span class="spacer"></span><span class="muted" id="ipcount" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="ph"><h2>Attackers</h2><span class="count" id="ipCount"></span></div>
       <div class="scroll">
         <table>
-          <thead><tr><th>IP</th><th>Where</th><th>Events</th><th>Last seen</th><th>Email cooldown</th></tr></thead>
+          <thead><tr><th>Source</th><th>Location</th><th>Events</th><th>Last seen</th><th>Next alert</th></tr></thead>
           <tbody id="ips"></tbody>
         </table>
       </div>
     </div>
   </section>
 </main>
+<footer>Dashboard is bound to localhost on the sensor. Values in the feed are attacker-supplied.</footer>
 <div id="toasts"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmtTime = (ts) => new Date(ts * 1000).toLocaleTimeString([], {hour12:false});
-const ago = (ts) => { if(!ts) return "—"; const s = Math.floor(Date.now()/1000 - ts);
+const pad = (n) => String(n).padStart(2, "0");
+const fmtTime = (ts) => { const d = new Date(ts * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const ago = (ts) => { if (!ts) return "never"; const s = Math.max(0, Math.floor(Date.now()/1000 - ts));
   if (s < 60) return s + "s ago"; if (s < 3600) return Math.floor(s/60) + "m ago";
-  if (s < 86400) return Math.floor(s/3600) + "h ago"; return Math.floor(s/86400) + "d ago"; };
-const dur = (s) => { const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
-  return (h ? h + "h " : "") + String(m).padStart(2,"0") + "m " + String(x).padStart(2,"0") + "s"; };
+  if (s < 86400) return Math.floor(s/3600) + "h " + Math.floor(s%3600/60) + "m ago"; return Math.floor(s/86400) + "d ago"; };
+const dur = (s) => { const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + "h " : "") + pad(m) + "m " + pad(x) + "s"; };
+const ccOf = (i) => (i && (i.cc || i.country_code)) || (i && i.public === false ? "LAN" : "");
 
-let paused = false, filterText = "", ipsData = [], cooldownMinutes = 120;
+let paused = false, filterText = "", ipsData = [], cooldownMin = 120, intel = {};
 const MAX_ROWS = 400;
+const ACTION = {scheduled:"Alert", pending:"Batched", cooldown:"Cooldown", ignored:"Ignored"};
+
+/* theme (stored per browser) */
+function applyTheme(t) { document.documentElement.dataset.theme = t; $("theme").textContent = t === "dark" ? "Light mode" : "Dark mode"; }
+const qTheme = new URLSearchParams(location.search).get("theme");
+try { applyTheme(qTheme || localStorage.getItem("sentinel-theme") || "light"); } catch (e) { applyTheme(qTheme || "light"); }
+$("theme").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; applyTheme(t); try { localStorage.setItem("sentinel-theme", t); } catch (e) {} };
 
 function activity(e) {
-  if (e.command) return `<span class="cmd">$ ${esc(e.command)}</span>`;
-  if (e.request_uri || e.http_method) return `<b>${esc(e.http_method)}</b> ${esc(e.request_uri)}` +
-      (e.user_agent ? `<div class="muted" style="font-size:11px">${esc(e.user_agent)}</div>` : "");
-  if (e.user || e.password) return `login <b>${esc(e.user)}</b> : <span class="pw">${esc(e.password)}</span>`;
+  if (e.command) return `<span class="act"><span class="p">$</span> ${esc(e.command)}</span>`;
+  if (e.request_uri || e.http_method) return `<span class="act"><span class="m">${esc(e.http_method || "ANY")}</span> ${esc(e.request_uri)}</span>` +
+    (e.user_agent ? `<div class="ua">${esc(e.user_agent)}</div>` : "");
+  if (e.password) return `<span class="act">login ${esc(e.user || "(empty)")} / <span class="pw">${esc(e.password)}</span></span>`;
+  if (e.user) return `<span class="act">session opened as ${esc(e.user)}</span>`;
   return `<span class="muted">${esc(e.msg || e.description)}</span>`;
 }
 
 function rowHtml(e) {
-  const ts = e.ts_epoch ?? e.ts;
-  const dec = e.decision ? `<span class="dec ${esc(e.decision)}">${{scheduled:"📧 email",cooldown:"⏳ cooldown",pending:"… batching",ignored:"· ignored"}[e.decision] || esc(e.decision)}</span>` : "";
-  return `<td class="mono muted">${fmtTime(ts)}</td>
-    <td class="mono"><span class="ip" data-ip="${esc(e.ip || e.source_ip)}">${esc(e.flag || "")} ${esc(e.ip || e.source_ip)}</span>${e.source_port ? `<span class="muted">:${esc(e.source_port)}</span>` : ""}</td>
-    <td><span class="proto ${esc(e.protocol)}">${esc(e.protocol || "?")}</span></td>
-    <td class="muted">${esc(e.status)}</td>
-    <td class="mono wrap">${activity(e)}</td>
-    <td>${dec}</td>`;
+  const ip = e.ip || e.source_ip, ts = e.ts_epoch ?? e.ts, cc = e.cc || ccOf(intel[ip]);
+  const act = e.decision ? `<span class="badge ${esc(e.decision)}">${esc(ACTION[e.decision] || e.decision)}</span>` : "";
+  return `<td class="mono muted nowrap">${fmtTime(ts)}</td>
+    <td class="nowrap"><span class="cc">${esc(cc || "--")}</span><span class="ip" data-ip="${esc(ip)}">${esc(ip)}</span>${e.source_port ? `<span class="port">:${esc(e.source_port)}</span>` : ""}</td>
+    <td><span class="proto">${esc(e.protocol || "?")}</span></td>
+    <td class="muted nowrap">${esc(e.status)}</td>
+    <td class="wrap">${activity(e)}</td>
+    <td>${act}</td>`;
 }
 
 function matches(tr) { return !filterText || tr.textContent.toLowerCase().includes(filterText); }
+function feedMeta() { const n = $("feed").children.length; $("feedCount").textContent = n ? n + " shown" : ""; $("feedEmpty").style.display = n ? "none" : ""; }
 
 function addRow(e, isNew) {
   const tr = document.createElement("tr");
@@ -151,77 +227,105 @@ function addRow(e, isNew) {
   const feed = $("feed");
   isNew ? feed.prepend(tr) : feed.append(tr);
   while (feed.children.length > MAX_ROWS) feed.lastChild.remove();
-  $("feedEmpty").style.display = feed.children.length ? "none" : "";
+  feedMeta();
+}
+
+function bars(el, entries, emptyText) {
+  if (!entries.length) { el.innerHTML = `<div class="empty">${emptyText}</div>`; return; }
+  const max = Math.max(...entries.map(e => e[1]));
+  el.innerHTML = entries.map(([k, n]) => `<div class="brow"><div class="k">${esc(k)}</div>
+    <div class="track2"><div class="fill2" style="width:${Math.max(2, Math.round(n / max * 100))}%"></div></div><div class="n">${n}</div></div>`).join("");
+}
+
+function renderCountries() {
+  const c = {};
+  ipsData.forEach(r => { const i = r.enrichment || {}; const k = i.country || (i.public === false ? "Private network" : "Unresolved"); c[k] = (c[k] || 0) + 1; });
+  bars($("countries"), Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6), "No attackers yet");
 }
 
 function renderIps() {
-  const now = Date.now()/1000;
-  $("ipcount").textContent = ipsData.length + " shown";
+  const now = Date.now() / 1000;
+  $("ipCount").textContent = ipsData.length ? ipsData.length + " shown" : "";
   $("ips").innerHTML = ipsData.map(r => {
     const i = r.enrichment || {};
-    const left = r.last_alert_at ? Math.max(0, Math.round(cooldownMinutes*60 - (now - r.last_alert_at))) : 0;
-    const cool = left > 0 ? `<span class="cool">${dur(left)}</span>` : `<span class="cool ready">ready</span>`;
-    const where = [i.city, i.country].filter(Boolean).join(", ");
-    return `<tr><td class="mono"><span class="ip" data-ip="${esc(r.ip)}">${esc(i.flag || "")} ${esc(r.ip)}</span></td>
-      <td>${esc(where || "—")}<div class="muted" style="font-size:11px">${esc(i.isp || i.org || "")}</div></td>
-      <td>${r.total_events}</td>
-      <td class="muted">${ago(r.last_seen)}</td>
-      <td>${cool}<div class="muted" style="font-size:11px">${r.alerts_sent} sent${r.suppressed_since_alert ? " · " + r.suppressed_since_alert + " suppressed" : ""}</div></td></tr>`;
+    const left = r.last_alert_at ? Math.max(0, Math.round(cooldownMin * 60 - (now - r.last_alert_at))) : 0;
+    const pct = Math.round(left / (cooldownMin * 60) * 100);
+    const cool = left > 0
+      ? `<div class="t">${dur(left)}</div><div class="track"><div class="fill" style="width:${pct}%"></div></div>`
+      : `<span class="ready">Ready</span>`;
+    const where = [i.city, i.country].filter(Boolean).join(", ") || (i.public === false ? "Private network" : "Unresolved");
+    return `<tr><td class="nowrap"><span class="cc">${esc(ccOf(i) || "--")}</span><span class="ip" data-ip="${esc(r.ip)}">${esc(r.ip)}</span></td>
+      <td>${esc(where)}<div class="small">${esc(i.isp || i.org || "")}</div></td>
+      <td class="mono">${r.total_events}</td>
+      <td class="muted nowrap">${ago(r.last_seen)}</td>
+      <td class="cool">${cool}<div class="small" style="margin-top:3px">${r.alerts_sent} sent${r.suppressed_since_alert ? ", " + r.suppressed_since_alert + " suppressed" : ""}</div></td></tr>`;
   }).join("") || `<tr><td colspan="5" class="empty">No attackers yet</td></tr>`;
 }
 
-async function getJSON(u) { const r = await fetch(u, {credentials:"same-origin"}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function getJSON(u) { const r = await fetch(u, {credentials: "same-origin"}); if (!r.ok) throw new Error(r.status); return r.json(); }
 
 async function loadStats() {
   try {
     const s = await getJSON("/api/stats");
-    cooldownMinutes = s.cooldown_minutes;
-    $("s_events").textContent = s.events_today; $("s_ips").textContent = s.ips_today;
-    $("s_emails").textContent = s.emails_today; $("s_pending").textContent = s.pending_alerts + (s.digest_queue ? ` (+${s.digest_queue})` : "");
-    $("s_total_ips").textContent = s.total_ips; $("s_total").textContent = s.total_events;
-    $("dot").classList.toggle("on", s.source_connected);
+    cooldownMin = s.cooldown_minutes;
+    $("k_events").textContent = s.events_today; $("k_ips").textContent = s.ips_today;
+    $("k_emails").textContent = s.emails_today; $("k_tips").textContent = s.total_ips; $("k_tev").textContent = s.total_events;
+    const pend = s.pending_alerts + s.digest_queue;
+    $("k_pending").textContent = pend; $("k_pending_box").classList.toggle("hot", pend > 0);
+    $("status").classList.toggle("on", s.source_connected);
+    $("statusText").textContent = s.source_connected ? "Live" : "Source offline";
+    $("sensor").textContent = s.sensor;
     $("dry").style.display = s.dry_run ? "" : "none";
-    $("sub").textContent = `${s.sensor} · ${s.source}: ${s.source_target} ${s.source_connected ? "connected" : "DISCONNECTED"} · cooldown ${s.cooldown_minutes}m · up ${dur(s.uptime)}`;
-    $("protos").innerHTML = Object.entries(s.protocols).sort((a,b)=>b[1]-a[1])
-      .map(([p,n]) => `<span class="chip"><span class="proto ${esc(p)}">${esc(p)}</span> ${n} today</span>`).join("");
-  } catch (e) { $("dot").classList.remove("on"); $("sub").textContent = "dashboard API unreachable"; }
+    $("subline").innerHTML = [
+      ["Source", `${s.source}: ${s.source_target}`], ["Cooldown", `${s.cooldown_minutes} min per IP`],
+      ["Lines read", s.lines_seen], ["Digest queue", s.digest_queue], ["Uptime", dur(s.uptime)], ["Timezone", s.tz]
+    ].map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join("");
+    bars($("protos"), Object.entries(s.protocols).sort((a, b) => b[1] - a[1]), "No events today");
+  } catch (e) {
+    $("status").classList.remove("on"); $("statusText").textContent = "API unreachable";
+  }
 }
-async function loadIps() { try { ipsData = await getJSON("/api/ips?limit=150"); renderIps(); } catch(e){} }
+async function loadIps() {
+  try { ipsData = await getJSON("/api/ips?limit=150"); intel = Object.fromEntries(ipsData.map(r => [r.ip, r.enrichment || {}])); renderIps(); renderCountries(); } catch (e) {}
+}
 async function loadFeed() {
-  try { const rows = await getJSON("/api/events?limit=200"); $("feed").innerHTML = "";
-    const intel = Object.fromEntries(ipsData.map(r => [r.ip, r.enrichment || {}]));
-    rows.forEach(r => { r.flag = (intel[r.ip] || {}).flag; addRow(r, false); }); } catch(e){}
+  try { const rows = await getJSON("/api/events?limit=200"); $("feed").innerHTML = ""; rows.forEach(r => addRow(r, false)); feedMeta(); } catch (e) {}
 }
 
-function toast(msg, err) {
-  const t = document.createElement("div"); t.className = "toast" + (err ? " err" : ""); t.innerHTML = msg;
+function toast(head, body, err) {
+  const t = document.createElement("div"); t.className = "toast" + (err ? " err" : "");
+  t.innerHTML = `<div class="h">${esc(head)}</div>${body}`;
   $("toasts").append(t); setTimeout(() => t.remove(), 7000);
 }
 
 function connect() {
   const es = new EventSource("/api/stream");
+  es.onopen = () => loadStats();
   es.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "event") {
       if (!paused) addRow(msg.data, true);
-      const s = $("s_events"); if (/^\d+$/.test(s.textContent)) s.textContent = +s.textContent + 1;
+      $("k_events").textContent = (+$("k_events").textContent || 0) + 1;
     } else if (msg.type === "alert") {
       const d = msg.data, bad = d.status === "failed";
-      toast(`${bad ? "❌ Email failed" : "📧 Alert " + esc(d.status)} for <b class="mono">${esc(d.ip)}</b>${d.error ? "<br><span class='muted'>" + esc(d.error) + "</span>" : ""}`, bad);
+      const head = bad ? "Email failed" : d.status === "queued-digest" ? "Queued for digest" : d.status === "dry-run" ? "Alert written (dry run)" : "Alert sent";
+      toast(head, `<span class="mono">${esc(d.ip)}</span>${d.error ? `<div class="small">${esc(d.error)}</div>` : ""}`, bad);
       loadIps(); loadStats();
     } else if (msg.type === "intel") {
       loadIps();
     }
   };
-  es.onerror = () => { $("dot").classList.remove("on"); };
+  es.onerror = () => { $("status").classList.remove("on"); $("statusText").textContent = "Reconnecting"; };
 }
 
-$("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "Resume" : "Pause"; };
+$("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "Resume" : "Pause"; $("pause").classList.toggle("on", paused); };
 $("filter").oninput = (e) => { filterText = e.target.value.trim().toLowerCase();
   [...$("feed").children].forEach(tr => tr.style.display = matches(tr) ? "" : "none"); };
-document.addEventListener("click", (e) => { const ip = e.target.closest(".ip"); if (ip) { $("filter").value = ip.dataset.ip; $("filter").oninput({target:$("filter")}); } });
+document.addEventListener("click", (e) => { const ip = e.target.closest(".ip"); if (ip) { $("filter").value = ip.dataset.ip; $("filter").oninput({target: $("filter")}); } });
 
-setInterval(() => { $("clock").textContent = new Date().toLocaleString([], {hour12:false}); renderIps(); }, 1000);
+function tick() { const d = new Date(); $("clock").textContent = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${fmtTime(d.getTime() / 1000)}`; }
+tick();
+setInterval(() => { tick(); renderIps(); }, 1000);
 setInterval(loadStats, 10000);
 setInterval(loadIps, 20000);
 (async () => { await loadStats(); await loadIps(); await loadFeed(); connect(); })();

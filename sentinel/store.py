@@ -69,6 +69,10 @@ class Store:
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        try:  # v1.1: remember what the alert pipeline decided for each event
+            self.db.execute("ALTER TABLE events ADD COLUMN decision TEXT")
+        except sqlite3.OperationalError:
+            pass
 
     # ------------------------------------------------------------------ events
     def add_event(self, ev: HoneypotEvent) -> int:
@@ -92,6 +96,10 @@ class Store:
                 (ev.source_ip, ts, ts),
             )
             return int(cur.lastrowid)
+
+    def set_decision(self, row_id: int, decision: str) -> None:
+        with self._lock:
+            self.db.execute("UPDATE events SET decision=? WHERE id=?", (decision, row_id))
 
     def events_for_ip(self, ip: str, since: float, limit: int = 500) -> list[dict]:
         with self._lock:

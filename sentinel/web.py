@@ -83,7 +83,7 @@ def build_app(cfg: Config, store: Store, hub: Hub, status_fn) -> FastAPI:
         rows = store.recent_events(min(max(limit, 1), 1000))
         if not cfg.include_credentials:
             for r in rows:
-                r["password"] = "•••" if r.get("password") else ""
+                r["password"] = "hidden" if r.get("password") else ""
         return JSONResponse(rows)
 
     @app.get("/api/ips", dependencies=[Depends(auth)])

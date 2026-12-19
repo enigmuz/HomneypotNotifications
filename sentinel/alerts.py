@@ -37,10 +37,16 @@ class Renderer:
                                     trim_blocks=True, lstrip_blocks=True)
         self.text_env.filters.update(self.env.filters)
 
-    def localtime(self, ts: float | None, fmt: str = "%Y-%m-%d %H:%M:%S %Z") -> str:
+    def localtime(self, ts: float | None, fmt: str = "%d %b %Y %H:%M:%S", zone: bool = True) -> str:
         if not ts:
-            return "—"
-        return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(self.cfg.tz).strftime(fmt)
+            return "n/a"
+        dt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(self.cfg.tz)
+        out = dt.strftime(fmt)
+        if zone:
+            off = int(dt.utcoffset().total_seconds() // 60)
+            sign = "+" if off >= 0 else "-"
+            out += f" UTC{sign}{abs(off) // 60:02d}:{abs(off) % 60:02d}"
+        return out
 
     @staticmethod
     def ago(ts: float | None) -> str:
@@ -206,8 +212,8 @@ class AlertManager:
         creds = []
         if self.cfg.include_credentials:
             creds = _uniq(
-                # a login attempt carries a password; shell commands only repeat the user
-                [e for e in events if e.get("password") or (e.get("user") and not e.get("command"))],
+                # only real login attempts: session-start and shell events repeat the user without a password
+                [e for e in events if e.get("password")],
                 key=lambda e: (e.get("user"), e.get("password")), limit=25,
             )
         commands = _uniq([e for e in events if e.get("command")], key=lambda e: e["command"], limit=40)
@@ -221,15 +227,17 @@ class AlertManager:
 
         abuse = (intel.get("abuse") or {}).get("score", 0) or 0
         if commands or abuse >= 75:
-            level, color = "HIGH", "#ef4444"
+            level = "HIGH"
         elif creds or http_reqs or abuse >= 25:
-            level, color = "MEDIUM", "#f59e0b"
+            level = "MEDIUM"
         else:
-            level, color = "LOW", "#22c55e"
+            level = "LOW"
 
-        where = ", ".join(x for x in [intel.get("city"), intel.get("country")] if x) or "Unknown location"
-        subject = (f"{self.cfg.subject_prefix} {intel.get('flag', '')} {ip} hit {'/'.join(protocols)} "
-                   f"on {self.cfg.sensor_name} · {len(events)} event{'s' if len(events) != 1 else ''} · {where}")
+        where = ", ".join(x for x in [intel.get("city"), intel.get("region"), intel.get("country")] if x) \
+            or ("Private network" if not intel.get("public") else "Unknown location")
+        n = len(events)
+        subject = (f"{self.cfg.subject_prefix} {level}: {ip} ({intel.get('cc', '??')}) | {'/'.join(protocols)} | "
+                   f"{n} event{'s' if n != 1 else ''} | {self.cfg.sensor_name}")
 
         return {
             "ip": ip,
@@ -237,7 +245,7 @@ class AlertManager:
             "sensor": self.cfg.sensor_name,
             "intel": intel,
             "level": level,
-            "level_color": color,
+            "where": where,
             "events": events[-60:],
             "event_count": len(events),
             "first_event_ts": events[0]["ts"] if events else None,

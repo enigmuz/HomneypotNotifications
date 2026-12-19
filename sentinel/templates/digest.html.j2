@@ -1,39 +1,56 @@
+{%- set RED = '#d71920' -%}
+{%- set RED_DARK = '#a3111a' -%}
+{%- set INK = '#141414' -%}
+{%- set MUTED = '#6b6b6b' -%}
+{%- set LINE = '#e6e6e6' -%}
+{%- set MONO = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace" -%}
+{%- set SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ subject }}</title></head>
-<body style="margin:0;padding:0;background:#0b1020;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b1020;padding:24px 12px;">
-<tr><td align="center">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;">
-  <tr><td style="background:#111827;padding:24px 28px;">
-    <div style="color:#a5b4fc;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;">🍯 Honeypot Digest · {{ sensor }}</div>
-    <div style="margin-top:10px;color:#fff;font-size:24px;font-weight:700;">{{ items|length }} new attacker IP{{ 's' if items|length != 1 }}</div>
-    <div style="margin-top:6px;color:#cbd5e1;font-size:13px;">The hourly email limit was reached, so these alerts were bundled together.</div>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#f3f3f3;font-family:{{ SANS }};color:{{ INK }};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f3f3" style="background:#f3f3f3;">
+<tr><td align="center" style="padding:28px 12px 32px 12px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#ffffff;border:1px solid {{ LINE }};">
+  <tr><td height="4" bgcolor="{{ RED }}" style="height:4px;line-height:4px;font-size:0;background:{{ RED }};">&nbsp;</td></tr>
+  <tr><td bgcolor="#0b0b0b" style="background:#0b0b0b;padding:16px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="font-size:12px;font-weight:700;letter-spacing:2.6px;color:#ffffff;text-transform:uppercase;"><span style="display:inline-block;width:9px;height:9px;background:{{ RED }};margin-right:10px;vertical-align:middle;"></span><span style="vertical-align:middle;">Beelzebub Sentinel</span></td>
+      <td align="right" style="font-size:11px;letter-spacing:1.6px;color:#9b9b9b;text-transform:uppercase;">Alert Digest</td>
+    </tr></table>
   </td></tr>
-  <tr><td style="padding:20px 24px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border-collapse:collapse;">
-      <tr style="background:#f1f5f9;color:#475569;">
-        <td style="padding:8px;font-weight:600;">IP</td><td style="padding:8px;font-weight:600;">Where</td>
-        <td style="padding:8px;font-weight:600;">Proto</td><td style="padding:8px;font-weight:600;" align="right">Events</td><td style="padding:8px;font-weight:600;">Level</td>
+  <tr><td style="padding:28px 32px 8px 32px;">
+    <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:{{ MUTED }};">{{ sensor }}</div>
+    <div style="margin-top:6px;font-size:24px;line-height:30px;font-weight:700;color:{{ INK }};">{{ items|length }} new attacker IP{{ 's' if items|length != 1 }}</div>
+    <div style="margin-top:8px;font-size:13px;line-height:19px;color:#444444;">The hourly email limit was reached, so these alerts were grouped into one message. Each IP remains under its normal cooldown.</div>
+  </td></tr>
+  <tr><td style="padding:16px 32px 28px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12.5px;border:1px solid {{ LINE }};">
+      <tr bgcolor="#fafafa" style="background:#fafafa;">
+        {%- for h in ['Source IP', 'Location', 'Proto', 'Events', 'Severity'] %}
+        <td {% if h == 'Events' %}align="right" {% endif %}style="padding:8px 10px;font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:{{ MUTED }};border-bottom:1px solid {{ LINE }};">{{ h }}</td>
+        {%- endfor %}
       </tr>
-      {% for it in items %}
+      {%- for it in items %}
+      {%- set sevfg = {'HIGH': '#ffffff', 'MEDIUM': RED_DARK, 'LOW': '#333333'}[it.level] -%}
+      {%- set sevbg = {'HIGH': RED, 'MEDIUM': '#fdecec', 'LOW': '#f2f2f2'}[it.level] -%}
       <tr>
-        <td style="padding:8px;border-bottom:1px solid #eef2f7;font-family:'SFMono-Regular',Consolas,monospace;"><a href="https://www.abuseipdb.com/check/{{ it.ip }}" style="color:#4338ca;text-decoration:none;">{{ it.intel.flag }} {{ it.ip }}</a></td>
-        <td style="padding:8px;border-bottom:1px solid #eef2f7;color:#334155;">{{ [it.intel.city, it.intel.country]|select|join(', ') or '—' }}<br><span style="color:#94a3b8;font-size:11px;">{{ it.intel.isp or it.intel.org or '' }}</span></td>
-        <td style="padding:8px;border-bottom:1px solid #eef2f7;">{{ it.protocols|join('/') }}</td>
-        <td style="padding:8px;border-bottom:1px solid #eef2f7;" align="right">{{ it.event_count }}</td>
-        <td style="padding:8px;border-bottom:1px solid #eef2f7;"><span style="background:{{ it.level_color }};color:#fff;font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px;">{{ it.level }}</span></td>
+        <td valign="top" style="padding:9px 10px;border-bottom:1px solid #f0f0f0;font-family:{{ MONO }};"><a href="https://www.abuseipdb.com/check/{{ it.ip }}" style="color:{{ INK }};text-decoration:none;font-weight:700;">{{ it.ip }}</a></td>
+        <td valign="top" style="padding:9px 10px;border-bottom:1px solid #f0f0f0;color:{{ INK }};">{{ it.where }}<br><span style="color:{{ MUTED }};font-size:11px;">{{ it.intel.isp or it.intel.org or '' }}</span></td>
+        <td valign="top" style="padding:9px 10px;border-bottom:1px solid #f0f0f0;font-weight:700;">{{ it.protocols|join('/') }}</td>
+        <td valign="top" align="right" style="padding:9px 10px;border-bottom:1px solid #f0f0f0;">{{ it.event_count }}</td>
+        <td valign="top" style="padding:9px 10px;border-bottom:1px solid #f0f0f0;"><span style="display:inline-block;background:{{ sevbg }};color:{{ sevfg }};font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 7px;">{{ it.level }}</span></td>
       </tr>
-      {% if it.commands %}
-      <tr><td colspan="5" style="padding:4px 8px 10px;border-bottom:1px solid #eef2f7;font-family:'SFMono-Regular',Consolas,monospace;font-size:11.5px;color:#0f172a;">
-        {% for c in it.commands[:3] %}<div style="word-break:break-all;">$ {{ c.command|truncate(110) }}</div>{% endfor %}
+      {%- if it.commands %}
+      <tr><td colspan="5" style="padding:0 10px 10px 10px;border-bottom:1px solid #f0f0f0;font-family:{{ MONO }};font-size:11.5px;line-height:17px;color:{{ INK }};">
+        {%- for c in it.commands[:3] %}<div style="word-break:break-all;"><span style="color:{{ RED }};">$</span> {{ c.command|truncate(110) }}</div>{% endfor -%}
       </td></tr>
-      {% endif %}
-      {% endfor %}
+      {%- endif %}
+      {%- endfor %}
     </table>
   </td></tr>
-  <tr><td style="padding:16px 28px 22px;border-top:1px solid #e5e7eb;color:#94a3b8;font-size:11.5px;">
-    Generated by <strong>Beelzebub Sentinel</strong> · {{ generated_at|localtime }} · each IP is still subject to its cooldown.
+  <tr><td bgcolor="#fafafa" style="background:#fafafa;border-top:1px solid {{ LINE }};padding:18px 32px 20px 32px;font-size:11.5px;line-height:18px;color:{{ MUTED }};">
+    Beelzebub Sentinel&nbsp;&nbsp;|&nbsp;&nbsp;{{ sensor }}&nbsp;&nbsp;|&nbsp;&nbsp;generated {{ generated_at|localtime }}
   </td></tr>
 </table>
 </td></tr>

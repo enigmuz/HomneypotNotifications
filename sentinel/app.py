@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from .alerts import AlertManager
 from .config import Config
-from .enrich import Enricher
+from .enrich import Enricher, cc_label
 from .mailer import Mailer
 from .parser import HoneypotEvent, parse_line
 from .sources import DockerLogSource, FileLogSource
@@ -18,7 +18,7 @@ from .web import Hub, build_app
 
 log = logging.getLogger("sentinel")
 
-DECISION_ICON = {"scheduled": "📧", "cooldown": "⏳", "pending": "…", "ignored": "·"}
+DECISION_TAG = {"scheduled": "ALERT", "cooldown": "COOLDOWN", "pending": "BATCHED", "ignored": "IGNORED"}
 
 
 async def run(cfg: Config) -> None:
@@ -39,17 +39,18 @@ async def run(cfg: Config) -> None:
         counters["events"] += 1
         row_id = store.add_event(ev)
         decision = alerts.on_event(ev)
+        store.set_decision(row_id, decision)
         if decision == "scheduled":
             asyncio.create_task(warm(ev.source_ip))
-        log.info("%s [%s] %s:%s %-11s %s -> %s", DECISION_ICON.get(decision, ""), ev.protocol or "?",
-                 ev.source_ip, ev.source_port or "-", ev.status or "-", ev.summary[:120], decision)
+        log.info("%-8s %-5s %s:%s %-11s %s", DECISION_TAG.get(decision, decision.upper()), ev.protocol or "?",
+                 ev.source_ip, ev.source_port or "-", ev.status or "-", ev.summary[:120])
         payload = ev.to_dict()
         payload.update(id=row_id, decision=decision, ts_epoch=ev.ts.timestamp())
         if not cfg.include_credentials and payload.get("password"):
-            payload["password"] = "•••"
+            payload["password"] = "hidden"
         cached = store.get_enrichment(ev.source_ip, 86400)
         if cached:
-            payload["flag"] = cached.get("flag", "")
+            payload["cc"] = cached.get("cc") or cc_label(cached.get("country_code", ""), cached.get("public", True))
             payload["country"] = cached.get("country", "")
         hub.publish("event", payload)
 

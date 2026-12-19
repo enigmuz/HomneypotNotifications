@@ -55,8 +55,10 @@ class HoneypotEvent:
             return f"$ {self.command}"
         if self.http_method or self.request_uri:
             return f"{self.http_method} {self.request_uri}".strip()
-        if self.user or self.password:
-            return f"login {self.user!s}:{self.password!s}"
+        if self.password:
+            return f"login {self.user or '(empty)'} / {self.password}"
+        if self.user:
+            return f"session opened as {self.user}"
         return self.msg or self.status or ""
 
 

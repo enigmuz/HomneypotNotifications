@@ -1,155 +1,208 @@
+{#- Beelzebub Sentinel alert email. Palette: black #0b0b0b, white, red #d71920. Table layout + inline styles for mail clients. -#}
+{%- set RED = '#d71920' -%}
+{%- set RED_DARK = '#a3111a' -%}
+{%- set INK = '#141414' -%}
+{%- set MUTED = '#6b6b6b' -%}
+{%- set LINE = '#e6e6e6' -%}
+{%- set MONO = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace" -%}
+{%- set SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
+{%- set sev = {
+  'HIGH':   {'bg': RED, 'fg': '#ffffff', 'bd': RED},
+  'MEDIUM': {'bg': '#fdecec', 'fg': RED_DARK, 'bd': '#f2b5b8'},
+  'LOW':    {'bg': '#f2f2f2', 'fg': '#333333', 'bd': '#d9d9d9'},
+}[level] -%}
+{%- macro section(title) -%}
+<tr><td style="padding:26px 32px 0 32px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="border-left:3px solid {{ RED }};padding:1px 0 1px 10px;font-family:{{ SANS }};font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:{{ INK }};">{{ title }}</td>
+  </tr></table>
+</td></tr>
+{%- endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
 <title>{{ subject }}</title>
 </head>
-<body style="margin:0;padding:0;background:#0b1020;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-  {{ ip }} from {{ intel.country or 'unknown location' }} hit {{ protocols|join(', ') }} on {{ sensor }} — {{ event_count }} event{{ 's' if event_count != 1 }}.
+<body style="margin:0;padding:0;background:#f3f3f3;font-family:{{ SANS }};color:{{ INK }};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f3f3;">
+  {{ level }} severity: {{ ip }} ({{ where }}) hit {{ protocols|join(', ') }} on {{ sensor }}, {{ event_count }} event{{ 's' if event_count != 1 }}.
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b1020;padding:24px 12px;">
-<tr><td align="center">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f3f3" style="background:#f3f3f3;">
+<tr><td align="center" style="padding:28px 12px 32px 12px;">
 
-  <!-- Header -->
-  <tr><td style="background:linear-gradient(135deg,#111827 0%,#1e1b4b 100%);background-color:#111827;padding:26px 28px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#ffffff;border:1px solid {{ LINE }};border-collapse:separate;">
+
+  <!-- red rule -->
+  <tr><td height="4" bgcolor="{{ RED }}" style="height:4px;line-height:4px;font-size:0;background:{{ RED }};">&nbsp;</td></tr>
+
+  <!-- masthead -->
+  <tr><td bgcolor="#0b0b0b" style="background:#0b0b0b;padding:16px 32px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="color:#a5b4fc;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;">🍯 Honeypot Alert · {{ sensor }}</td>
-      <td align="right"><span style="display:inline-block;background:{{ level_color }};color:#fff;font-size:11px;font-weight:700;letter-spacing:1px;padding:5px 10px;border-radius:999px;">{{ level }} ACTIVITY</span></td>
+      <td style="font-family:{{ SANS }};font-size:12px;font-weight:700;letter-spacing:2.6px;color:#ffffff;text-transform:uppercase;">
+        <span style="display:inline-block;width:9px;height:9px;background:{{ RED }};margin-right:10px;vertical-align:middle;"></span><span style="vertical-align:middle;">Beelzebub Sentinel</span>
+      </td>
+      <td align="right" style="font-family:{{ SANS }};font-size:11px;letter-spacing:1.6px;color:#9b9b9b;text-transform:uppercase;">Honeypot Threat Alert</td>
     </tr></table>
-    <div style="margin-top:16px;color:#ffffff;font-size:30px;font-weight:700;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;word-break:break-all;">{{ intel.flag }} {{ ip }}</div>
-    <div style="margin-top:6px;color:#cbd5e1;font-size:14px;">
-      {{ [intel.city, intel.region, intel.country]|select|join(', ') or 'Unknown location' }}
-      {% if intel.isp or intel.org %} · {{ intel.isp or intel.org }}{% endif %}
-    </div>
-    <div style="margin-top:14px;">
-      {% for p in protocols %}<span style="display:inline-block;margin:0 6px 6px 0;background:#312e81;color:#e0e7ff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;">{{ p }}</span>{% endfor %}
-      {% for s in services %}<span style="display:inline-block;margin:0 6px 6px 0;background:#1f2937;color:#d1d5db;font-size:12px;padding:4px 10px;border-radius:6px;">{{ s }}</span>{% endfor %}
+  </td></tr>
+
+  <!-- headline -->
+  <tr><td style="padding:28px 32px 22px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td valign="top">
+        <div style="font-family:{{ SANS }};font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:{{ MUTED }};">Source IP</div>
+        <div style="margin-top:6px;font-family:{{ MONO }};font-size:30px;line-height:36px;font-weight:700;color:{{ INK }};word-break:break-all;">{{ ip }}</div>
+        <div style="margin-top:8px;font-size:14px;line-height:20px;color:#444444;">
+          {{ where }}{% if intel.asn or intel.isp or intel.org %}<span style="color:#b5b5b5;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>{{ [intel.asn, intel.isp or intel.org]|select|join(' ') }}{% endif %}
+        </div>
+      </td>
+      <td valign="top" align="right" style="padding-left:16px;white-space:nowrap;">
+        <span style="display:inline-block;background:{{ sev.bg }};color:{{ sev.fg }};border:1px solid {{ sev.bd }};font-size:11px;font-weight:700;letter-spacing:1.4px;padding:6px 11px;text-transform:uppercase;">{{ level }} severity</span>
+      </td>
+    </tr></table>
+    <div style="margin-top:16px;">
+      {%- for p in protocols %}<span style="display:inline-block;margin:0 6px 6px 0;background:#0b0b0b;color:#ffffff;font-size:11px;font-weight:700;letter-spacing:1px;padding:4px 9px;">{{ p }}</span>{% endfor -%}
+      {%- for s in services %}<span style="display:inline-block;margin:0 6px 6px 0;border:1px solid #d4d4d4;color:#333333;font-size:11px;padding:3px 9px;">{{ s }}</span>{% endfor -%}
     </div>
   </td></tr>
 
-  <!-- Stat strip -->
-  <tr><td style="padding:0;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #e5e7eb;">
+  <!-- metrics -->
+  <tr><td style="padding:0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid {{ LINE }};border-bottom:1px solid {{ LINE }};">
       <tr>
-        {% set stats = [
-          ('Events (this alert)', event_count),
-          ('Total from IP', total_events),
-          ('Suppressed since last mail', suppressed),
-          ('Abuse score', (intel.abuse.score ~ '%') if intel.abuse else 'n/a')
-        ] %}
-        {% for label, val in stats %}
-        <td width="25%" align="center" style="padding:16px 6px;{% if not loop.last %}border-right:1px solid #e5e7eb;{% endif %}">
-          <div style="font-size:22px;font-weight:700;color:#111827;">{{ val }}</div>
-          <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-top:2px;">{{ label }}</div>
+        {%- set abuse_val = (intel.abuse.score ~ '%') if intel.abuse else 'n/a' -%}
+        {%- set abuse_hot = intel.abuse and intel.abuse.score >= 50 -%}
+        {%- set metrics = [
+          ('Events in alert', event_count, false),
+          ('Total from IP', total_events, false),
+          ('Suppressed', suppressed, false),
+          ('Abuse score', abuse_val, abuse_hot),
+        ] -%}
+        {%- for label, val, hot in metrics %}
+        <td width="25%" valign="top" style="padding:16px 0 16px {{ '0' if loop.first else '16px' }};{% if not loop.last %}border-right:1px solid {{ LINE }};{% endif %}">
+          <div style="font-size:22px;line-height:26px;font-weight:700;color:{{ RED if hot else INK }};">{{ val }}</div>
+          <div style="margin-top:4px;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:{{ MUTED }};">{{ label }}</div>
         </td>
-        {% endfor %}
+        {%- endfor %}
       </tr>
     </table>
   </td></tr>
 
-  <!-- Body -->
-  <tr><td style="padding:24px 28px 8px 28px;">
-
-    <!-- IP intel -->
-    <div style="font-size:13px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Source intelligence</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;">
-      {% set rows = [
-        ('IP address', ip),
-        ('Location', [intel.city, intel.region, intel.country]|select|join(', ')),
-        ('ISP / Org', intel.isp ~ ((' — ' ~ intel.org) if intel.org and intel.org != intel.isp else '')),
-        ('ASN', [intel.asn, intel.as_name]|select|join(' ') if intel.asn else ''),
-        ('Reverse DNS', intel.rdns),
-        ('Network type', ([('Hosting/DC' if intel.is_hosting else ''), ('Proxy/VPN' if intel.is_proxy else ''), ('Mobile' if intel.is_mobile else ''), ('Tor exit' if intel.abuse and intel.abuse.is_tor else '')]|select|join(' · ')) or (intel.abuse.usage_type if intel.abuse else '')),
-        ('AbuseIPDB', (intel.abuse.score ~ '% confidence · ' ~ intel.abuse.reports ~ ' reports') if intel.abuse else ''),
-        ('First seen', first_seen|localtime),
-        ('Previous alert', (previous_alert|localtime ~ ' (' ~ previous_alert|ago ~ ')') if previous_alert else 'First alert for this IP'),
-      ] %}
-      {% for label, val in rows if val %}
+  {{ section('Source intelligence') }}
+  <tr><td style="padding:10px 32px 0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;line-height:18px;">
+      {%- set nettype = [('Hosting / data center' if intel.is_hosting else ''), ('Proxy / VPN' if intel.is_proxy else ''), ('Mobile network' if intel.is_mobile else ''), ('Tor exit node' if intel.abuse and intel.abuse.is_tor else '')]|select|join(', ') -%}
+      {%- set rows = [
+        ('IP address', ip, true),
+        ('Location', where, false),
+        ('ISP / Organisation', intel.isp ~ ((' / ' ~ intel.org) if intel.org and intel.org != intel.isp else ''), false),
+        ('ASN', [intel.asn, intel.as_name]|select|join(' ') if intel.asn else '', true),
+        ('Reverse DNS', intel.rdns, true),
+        ('Network type', nettype or (intel.abuse.usage_type if intel.abuse else ''), false),
+        ('AbuseIPDB', (intel.abuse.score ~ '% confidence, ' ~ intel.abuse.reports ~ ' reports') if intel.abuse else '', false),
+        ('First seen', first_seen|localtime, false),
+        ('Previous alert', (previous_alert|localtime ~ ' (' ~ previous_alert|ago ~ ')') if previous_alert else 'None, first alert for this IP', false),
+      ] -%}
+      {%- for label, val, mono in rows if val %}
       <tr>
-        <td style="padding:8px 10px;background:#f8fafc;color:#64748b;width:34%;border-bottom:1px solid #eef2f7;">{{ label }}</td>
-        <td style="padding:8px 10px;color:#0f172a;border-bottom:1px solid #eef2f7;font-family:{% if label in ('IP address','ASN','Reverse DNS') %}'SFMono-Regular',Consolas,monospace{% else %}inherit{% endif %};word-break:break-all;">{{ val }}</td>
+        <td width="34%" valign="top" style="padding:9px 12px 9px 0;border-bottom:1px solid #f0f0f0;color:{{ MUTED }};">{{ label }}</td>
+        <td valign="top" style="padding:9px 0;border-bottom:1px solid #f0f0f0;color:{{ INK }};word-break:break-all;{% if mono %}font-family:{{ MONO }};font-size:12.5px;{% endif %}">{{ val }}</td>
       </tr>
-      {% endfor %}
+      {%- endfor %}
     </table>
+  </td></tr>
 
-    {% if creds %}
-    <div style="font-size:13px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:1px;margin:26px 0 10px;">Credentials tried ({{ creds|length }})</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border-collapse:collapse;font-family:'SFMono-Regular',Consolas,monospace;">
-      <tr style="background:#f1f5f9;color:#475569;font-family:inherit;">
-        <td style="padding:7px 10px;font-weight:600;">Username</td><td style="padding:7px 10px;font-weight:600;">Password</td><td style="padding:7px 10px;font-weight:600;">Proto</td>
+  {% if creds %}
+  {{ section('Credentials attempted (' ~ creds|length ~ ')') }}
+  <tr><td style="padding:12px 32px 0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12.5px;border:1px solid {{ LINE }};">
+      <tr bgcolor="#fafafa" style="background:#fafafa;">
+        <td style="padding:8px 12px;font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:{{ MUTED }};border-bottom:1px solid {{ LINE }};">Username</td>
+        <td style="padding:8px 12px;font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:{{ MUTED }};border-bottom:1px solid {{ LINE }};">Password</td>
+        <td width="60" style="padding:8px 12px;font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:{{ MUTED }};border-bottom:1px solid {{ LINE }};">Proto</td>
       </tr>
-      {% for c in creds %}
+      {%- for c in creds %}
       <tr>
-        <td style="padding:6px 10px;border-bottom:1px solid #eef2f7;word-break:break-all;">{{ c.user or '—' }}</td>
-        <td style="padding:6px 10px;border-bottom:1px solid #eef2f7;color:#b91c1c;word-break:break-all;">{{ c.password or '—' }}</td>
-        <td style="padding:6px 10px;border-bottom:1px solid #eef2f7;color:#64748b;">{{ c.protocol }}</td>
+        <td style="padding:8px 12px;font-family:{{ MONO }};color:{{ INK }};word-break:break-all;{% if not loop.last %}border-bottom:1px solid #f0f0f0;{% endif %}">{{ c.user or '(empty)' }}</td>
+        <td style="padding:8px 12px;font-family:{{ MONO }};color:{{ RED_DARK }};word-break:break-all;{% if not loop.last %}border-bottom:1px solid #f0f0f0;{% endif %}">{{ c.password }}</td>
+        <td style="padding:8px 12px;color:{{ MUTED }};{% if not loop.last %}border-bottom:1px solid #f0f0f0;{% endif %}">{{ c.protocol }}</td>
       </tr>
-      {% endfor %}
+      {%- endfor %}
     </table>
-    {% endif %}
+  </td></tr>
+  {% endif %}
 
-    {% if commands %}
-    <div style="font-size:13px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:1px;margin:26px 0 10px;">Commands executed ({{ commands|length }})</div>
-    <div style="background:#0f172a;border-radius:10px;padding:14px 16px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:12.5px;line-height:1.6;color:#e2e8f0;">
-      {% for c in commands %}
-      <div style="white-space:pre-wrap;word-break:break-all;"><span style="color:#22c55e;">{{ c.user or 'root' }}@{{ sensor }}</span><span style="color:#94a3b8;">:~$</span> {{ c.command }}</div>
-      {% endfor %}
-    </div>
-    {% endif %}
+  {% if commands %}
+  {{ section('Commands executed (' ~ commands|length ~ ')') }}
+  <tr><td style="padding:12px 32px 0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0b0b0b" style="background:#0b0b0b;border-left:3px solid {{ RED }};">
+      <tr><td style="padding:14px 16px;font-family:{{ MONO }};font-size:12.5px;line-height:20px;color:#ececec;">
+        {%- for c in commands %}
+        <div style="white-space:pre-wrap;word-break:break-all;"><span style="color:#ff5a61;">$</span> {{ c.command }}</div>
+        {%- endfor %}
+      </td></tr>
+    </table>
+  </td></tr>
+  {% endif %}
 
-    {% if http_reqs %}
-    <div style="font-size:13px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:1px;margin:26px 0 10px;">HTTP requests ({{ http_reqs|length }})</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border-collapse:collapse;">
-      {% for r in http_reqs %}
+  {% if http_reqs %}
+  {{ section('HTTP requests (' ~ http_reqs|length ~ ')') }}
+  <tr><td style="padding:10px 32px 0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12.5px;">
+      {%- for r in http_reqs %}
       <tr>
-        <td style="padding:6px 10px;border-bottom:1px solid #eef2f7;width:60px;"><span style="background:#e0e7ff;color:#3730a3;font-weight:700;font-size:11px;padding:2px 6px;border-radius:4px;">{{ r.http_method or '?' }}</span></td>
-        <td style="padding:6px 10px;border-bottom:1px solid #eef2f7;font-family:'SFMono-Regular',Consolas,monospace;word-break:break-all;">{{ r.request_uri }}</td>
+        <td width="64" valign="top" style="padding:8px 0;border-bottom:1px solid #f0f0f0;"><span style="display:inline-block;border:1px solid {{ INK }};color:{{ INK }};font-size:10.5px;font-weight:700;letter-spacing:.8px;padding:1px 6px;">{{ r.http_method or 'ANY' }}</span></td>
+        <td valign="top" style="padding:8px 0;border-bottom:1px solid #f0f0f0;font-family:{{ MONO }};color:{{ INK }};word-break:break-all;">{{ r.request_uri }}</td>
       </tr>
-      {% endfor %}
+      {%- endfor %}
     </table>
     {% if user_agents %}
-    <div style="margin-top:8px;font-size:12px;color:#64748b;">User-Agent{{ 's' if user_agents|length > 1 }}: {% for u in user_agents %}<code style="background:#f1f5f9;padding:1px 5px;border-radius:4px;">{{ u }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+    <div style="margin-top:10px;font-size:12px;line-height:18px;color:{{ MUTED }};">User-Agent: {% for u in user_agents %}<span style="font-family:{{ MONO }};color:#333333;">{{ u }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
     {% endif %}
-    {% endif %}
+  </td></tr>
+  {% endif %}
 
-    <!-- Timeline -->
-    <div style="font-size:13px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:1px;margin:26px 0 10px;">Event timeline</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;border-collapse:collapse;">
-      {% for e in events[-20:] %}
+  {{ section('Event timeline') }}
+  <tr><td style="padding:10px 32px 0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;line-height:17px;">
+      {%- for e in events[-20:] %}
       <tr>
-        <td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;color:#64748b;white-space:nowrap;font-family:'SFMono-Regular',Consolas,monospace;">{{ e.ts|localtime('%H:%M:%S') }}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-weight:600;color:#334155;">{{ e.protocol }}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;color:#475569;">{{ e.status }}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;color:#0f172a;word-break:break-all;">
-          {% if e.command %}<code>$ {{ e.command|truncate(90) }}</code>
-          {% elif e.request_uri %}<code>{{ e.http_method }} {{ e.request_uri|truncate(90) }}</code>
-          {% elif e.user or e.password %}login <code>{{ e.user }}{% if include_credentials %}:{{ e.password }}{% endif %}</code>
-          {% else %}{{ e.msg }}{% endif %}
+        <td width="66" valign="top" style="padding:7px 0;border-bottom:1px solid #f0f0f0;font-family:{{ MONO }};color:{{ MUTED }};white-space:nowrap;">{{ e.ts|localtime('%H:%M:%S', false) }}</td>
+        <td width="48" valign="top" style="padding:7px 0;border-bottom:1px solid #f0f0f0;font-weight:700;color:{{ INK }};">{{ e.protocol }}</td>
+        <td width="86" valign="top" style="padding:7px 0;border-bottom:1px solid #f0f0f0;color:{{ MUTED }};">{{ e.status }}</td>
+        <td valign="top" style="padding:7px 0;border-bottom:1px solid #f0f0f0;color:{{ INK }};word-break:break-all;font-family:{{ MONO }};">
+          {%- if e.command %}$ {{ e.command|truncate(90) }}
+          {%- elif e.request_uri %}{{ e.http_method }} {{ e.request_uri|truncate(90) }}
+          {%- elif e.password %}login {{ e.user }}{% if include_credentials %} / {{ e.password }}{% endif %}
+          {%- elif e.user %}session opened as {{ e.user }}
+          {%- else %}{{ e.msg }}{% endif -%}
         </td>
       </tr>
-      {% endfor %}
+      {%- endfor %}
     </table>
-    {% if event_count > 20 %}<div style="font-size:12px;color:#94a3b8;margin-top:6px;">Showing last 20 of {{ event_count }} events.</div>{% endif %}
-
-    <!-- Intel links -->
-    <div style="font-size:13px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:1px;margin:26px 0 10px;">Investigate</div>
-    <div>
-      {% for name, url in links %}<a href="{{ url }}" style="display:inline-block;margin:0 6px 8px 0;background:#4f46e5;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:8px 12px;border-radius:8px;">{{ name }} ↗</a>{% endfor %}
-    </div>
+    {% if event_count > 20 %}<div style="margin-top:8px;font-size:12px;color:{{ MUTED }};">Showing the last 20 of {{ event_count }} events.</div>{% endif %}
   </td></tr>
 
-  <!-- Footer -->
-  <tr><td style="padding:18px 28px 24px;border-top:1px solid #e5e7eb;color:#94a3b8;font-size:11.5px;line-height:1.6;">
-    Window: {{ first_event_ts|localtime }} → {{ last_event_ts|localtime('%H:%M:%S %Z') }}<br>
-    Next email for {{ ip }} no sooner than {{ cooldown_minutes }} minutes from now, even if it keeps attacking.<br>
-    Generated by <strong>Beelzebub Sentinel</strong> on {{ sensor }} · {{ generated_at|localtime }}
+  {{ section('Investigate') }}
+  <tr><td style="padding:12px 32px 28px 32px;">
+    {%- for name, url in links %}<a href="{{ url }}" style="display:inline-block;margin:0 6px 8px 0;border:1px solid #cfcfcf;color:{{ INK }};text-decoration:none;font-size:12px;font-weight:600;padding:7px 12px;">{{ name }}</a>{% endfor -%}
   </td></tr>
 
+  <!-- footer -->
+  <tr><td bgcolor="#fafafa" style="background:#fafafa;border-top:1px solid {{ LINE }};padding:18px 32px 20px 32px;font-size:11.5px;line-height:18px;color:{{ MUTED }};">
+    Alert window: {{ first_event_ts|localtime }} to {{ last_event_ts|localtime('%H:%M:%S') }}<br>
+    No further email for {{ ip }} for {{ cooldown_minutes }} minutes. Activity in that period is counted and reported in the next alert.<br>
+    Beelzebub Sentinel&nbsp;&nbsp;|&nbsp;&nbsp;{{ sensor }}&nbsp;&nbsp;|&nbsp;&nbsp;generated {{ generated_at|localtime }}
+  </td></tr>
 </table>
+
+<div style="max-width:640px;margin:14px auto 0 auto;font-size:11px;line-height:16px;color:#9b9b9b;text-align:center;">
+  Automated notification from a honeypot sensor. Attacker-supplied values are shown as captured; do not run commands or open URLs from this message.
+</div>
+
 </td></tr>
 </table>
 </body>

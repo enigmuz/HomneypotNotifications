@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from sentinel.alerts import AlertManager  # noqa: E402
 from sentinel.app import sample_lines  # noqa: E402
 from sentinel.config import Config  # noqa: E402
-from sentinel.enrich import Enricher, flag_emoji  # noqa: E402
+from sentinel.enrich import Enricher, cc_label  # noqa: E402
 from sentinel.mailer import Mailer  # noqa: E402
 from sentinel.parser import parse_line  # noqa: E402
 from sentinel.store import Store  # noqa: E402
@@ -50,8 +50,8 @@ def test_non_event_lines_ignored():
     assert parse_line('{"event":{"SourceIp":"not-an-ip"}}') is None
 
 
-def test_flag():
-    assert flag_emoji("LK") == "🇱🇰"
+def test_cc_label():
+    assert cc_label("lk") == "LK" and cc_label("", public=False) == "LAN" and cc_label("") == "??"
 
 
 # --------------------------------------------------------------- cooldown

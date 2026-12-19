@@ -22,11 +22,12 @@ def is_public(ip: str) -> bool:
         return False
 
 
-def flag_emoji(cc: str) -> str:
+def cc_label(cc: str, public: bool = True) -> str:
+    """Short plain-text location tag: ISO country code, LAN, or ??."""
     cc = (cc or "").upper()
-    if len(cc) != 2 or not cc.isalpha():
-        return "🏳️"
-    return "".join(chr(0x1F1E6 + ord(c) - ord("A")) for c in cc)
+    if not public:
+        return "LAN"
+    return cc if len(cc) == 2 and cc.isalpha() else "??"
 
 
 class Enricher:
@@ -41,14 +42,18 @@ class Enricher:
     async def lookup(self, ip: str) -> dict[str, Any]:
         base = {"ip": ip, "public": is_public(ip)}
         if not base["public"]:
-            base.update(country="Private / LAN", country_code="", flag="🏠")
+            base.update(country="Private network", country_code="", cc="LAN")
+            if not self.store.get_enrichment(ip, CACHE_SECONDS):
+                self.store.put_enrichment(ip, base)
             return base
         if not self.cfg.enrich:
-            base["flag"] = "🌐"
+            base["cc"] = "??"
             return base
 
         cached = self.store.get_enrichment(ip, CACHE_SECONDS)
         if cached:
+            cached.pop("flag", None)  # entries cached by v1.0 carried an emoji flag
+            cached.setdefault("cc", cc_label(cached.get("country_code", ""), cached.get("public", True)))
             return cached
 
         data = dict(base)
@@ -61,7 +66,7 @@ class Enricher:
                 data["abuse"] = await self._abuseipdb(ip)
             except Exception as exc:  # noqa: BLE001
                 log.warning("AbuseIPDB lookup failed for %s: %s", ip, exc)
-        data["flag"] = flag_emoji(data.get("country_code", ""))
+        data["cc"] = cc_label(data.get("country_code", ""))
         self.store.put_enrichment(ip, data)
         return data
 

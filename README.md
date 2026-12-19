@@ -1,4 +1,4 @@
-# 🍯 Beelzebub Sentinel
+# Beelzebub Sentinel
 
 Real-time monitoring and **email alerting** for the [Beelzebub](https://github.com/beelzebub-labs/beelzebub) honeypot.
 
@@ -6,8 +6,8 @@ Sentinel follows Beelzebub's logs (the same stream you see with `docker compose 
 
 ```
 ┌────────────┐  stdout   ┌──────────────────┐ read-only ┌────────────────────────────── Sentinel ─────────────────────────────┐
-│ Beelzebub  │ ────────▶ │  Docker engine   │ ────────▶ │ parser → SQLite → cooldown/batching → enrich → Jinja2 → Resend API │──▶ 📧
-│ (honeypot) │  or file  │ (socket-proxy)   │  log API  │                    └──────────────▶ SSE live dashboard :8088      │
+│ Beelzebub  │ ────────> │  Docker engine   │ ────────> │ parser → SQLite → cooldown/batching → enrich → Jinja2 → Resend API │──> email
+│ (honeypot) │  or file  │ (socket-proxy)   │  log API  │                    └──────────────> SSE live dashboard :8088      │
 └────────────┘ (watchdog)└──────────────────┘           └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -24,8 +24,8 @@ Sentinel follows Beelzebub's logs (the same stream you see with `docker compose 
 - **Session batching**: Sentinel waits `ALERT_DELAY_SECONDS` after the first hit, so one email holds the whole session (credentials tried, shell commands, HTTP paths) rather than just "connection started".
 - **Burst protection**: when the hourly email cap is reached, new IPs are rolled into a single **digest email**. This protects your Resend quota when a botnet sweeps the box.
 - **Enrichment**: country/flag, city, ISP, ASN, reverse DNS, hosting/proxy/mobile flags (ip-api.com, or ipinfo.io if you add a token), and an optional **AbuseIPDB** confidence score. Results are cached for 24h.
-- **Email template**: a responsive, dark-header HTML email with an activity level badge (LOW / MEDIUM / HIGH), credential table, terminal-style command block, HTTP requests, timeline and one-click pivots (AbuseIPDB, VirusTotal, Shodan, GreyNoise, Censys, ipinfo). A plain-text part is included.
-- **Live dashboard**: an SSE live feed, attacker table with a per-IP **cooldown countdown**, daily stats, protocol breakdown and a filter. Toasts appear when an email is sent or fails.
+- **Email template**: a light, table-based HTML email in black, white and red, with a severity badge (LOW / MEDIUM / HIGH), credential table, terminal-style command block, HTTP requests, timeline and one-click pivots (AbuseIPDB, VirusTotal, Shodan, GreyNoise, Censys, ipinfo). A plain-text part is included.
+- **Live dashboard**: an SSE live feed with the action taken per event, an attacker table with a per-IP **cooldown countdown**, daily stats, protocol and country breakdowns, a filter, and a light/dark theme (`?theme=dark`). A notice appears when an email is sent or fails.
 - **Hardened container**: non-root, read-only root fs, `cap_drop: ALL`, `no-new-privileges`. Docker access goes through a **read-only socket proxy**, so the container cannot start, stop or exec anything.
 
 ## Quick start
@@ -78,20 +78,20 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full ann
 
 | Variable | Default | What it does |
 |---|---|---|
-| `RESEND_API_KEY` | — | **Required.** Resend API key |
+| `RESEND_API_KEY` | (none) | **Required.** Resend API key |
 | `MAIL_FROM` | `Beelzebub Sentinel <alerts@enigmuz.online>` | Sender, on a verified domain |
-| `MAIL_TO` | — | **Required.** Comma-separated recipients |
+| `MAIL_TO` | (none) | **Required.** Comma-separated recipients |
 | `ALERT_COOLDOWN_MINUTES` | `120` | Minimum gap between emails for the same IP |
 | `ALERT_DELAY_SECONDS` | `20` | Collect the session for this long before emailing |
 | `MAX_EMAILS_PER_HOUR` | `30` | Above this, new IPs go into a digest email (`0` = no cap) |
-| `IGNORE_IPS` | — | IPs/CIDRs that never alert, e.g. your own |
+| `IGNORE_IPS` | (none) | IPs/CIDRs that never alert, e.g. your own |
 | `ALERT_PRIVATE_IPS` | `true` | Alert on LAN/private sources (set `false` in production) |
 | `INCLUDE_CREDENTIALS` | `true` | Show attacker usernames/passwords in emails and the dashboard |
 | `LOG_SOURCE` | `docker` | `docker` or `file` |
 | `BEELZEBUB_CONTAINER` | `beelzebub` | Container name **or** compose service name |
 | `BEELZEBUB_LOG_FILE` | `/logs/beelzebub.log` | Path inside the container when `LOG_SOURCE=file` |
-| `IPINFO_TOKEN` | — | Use ipinfo.io (HTTPS) rather than ip-api.com |
-| `ABUSEIPDB_API_KEY` | — | Adds abuse score and report count |
+| `IPINFO_TOKEN` | (none) | Use ipinfo.io (HTTPS) rather than ip-api.com |
+| `ABUSEIPDB_API_KEY` | (none) | Adds abuse score and report count |
 | `DRY_RUN` | `false` | Write emails to `/data/outbox/` instead of sending |
 | `SENSOR_NAME` | `beelzebub-01` | Shown in emails and the dashboard |
 | `TZ` | `UTC` | Timezone used in emails, e.g. `Asia/Colombo` |
@@ -100,12 +100,12 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full ann
 ### How the cooldown works
 
 ```
-10:00  45.95.x.x  SSH login root:123456   → 📧 scheduled (collects for 20 s)
-10:00  45.95.x.x  $ uname -a              → … pending   (goes into the same email)
-10:00             ── email sent ──
-10:45  45.95.x.x  SSH login admin:admin   → ⏳ cooldown  (counted, no email)
-11:30  45.95.x.x  GET /.env               → ⏳ cooldown
-12:05  45.95.x.x  SSH login root:root     → 📧 scheduled ("2 events suppressed since last mail")
+10:00  45.95.x.x  SSH login root / 123456   ALERT     (collects the session for 20 s)
+10:00  45.95.x.x  $ uname -a                BATCHED   (goes into the same email)
+10:00             --- email sent ---
+10:45  45.95.x.x  SSH login admin / admin   COOLDOWN  (counted, no email)
+11:30  45.95.x.x  GET /.env                 COOLDOWN
+12:05  45.95.x.x  SSH login root / root     ALERT     ("2 events suppressed since last email")
 ```
 
 The cooldown is measured from the **last email sent for that IP**. If a Resend call fails, the IP is not marked as alerted, so its next event tries again.
